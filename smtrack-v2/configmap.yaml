@@ -46,7 +46,7 @@ data:
   # S3-compatible storage (MinIO). Device pictures and firmware reuse this endpoint,
   # region and path style; their keys are in the Secret. Buckets must already exist.
   # TODO: confirm endpoint and bucket names.
-  ARCHIVE_S3_ENDPOINT: "http://siamatic.thddns.net:9000"
+  ARCHIVE_S3_ENDPOINT: "http://siamatic.co.th:9000"
   ARCHIVE_S3_FORCE_PATH_STYLE: "true"
   ARCHIVE_S3_REGION: "us-east-1"
   ARCHIVE_S3_BUCKET: "archive-backend"
