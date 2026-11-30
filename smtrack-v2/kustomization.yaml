@@ -26,7 +26,8 @@ resources:
 - ingress.yaml
 images:
 - name: smtrack-backend
+  newName: docker.io/siamatic/smtrack-backend
   newTag: sha-14521ae
 - name: smtrack-backend-migrate
-  newName: -migrate
+  newName: docker.io/siamatic/smtrack-backend-migrate
   newTag: sha-14521ae
