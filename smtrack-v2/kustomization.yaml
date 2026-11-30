@@ -14,21 +14,19 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: smtrack
 labels:
-  - pairs:
-      app.kubernetes.io/part-of: smtrack
-    includeSelectors: false
+- pairs:
+    app.kubernetes.io/part-of: smtrack
 resources:
-  - configmap.yaml
-  - migrate-job.yaml
-  - deploy.yaml
-  - archive-export-cronjob.yaml
-  - archive-cleanup-cronjob.yaml
-  - legacy-reconcile-cronjob.yaml
-  - ingress.yaml
+- configmap.yaml
+- migrate-job.yaml
+- deploy.yaml
+- archive-export-cronjob.yaml
+- archive-cleanup-cronjob.yaml
+- legacy-reconcile-cronjob.yaml
+- ingress.yaml
 images:
-  - name: smtrack-backend
-    newName: docker.io/siamatic/smtrack-backend
-    newTag: test
-  - name: smtrack-backend-migrate
-    newName: docker.io/siamatic/smtrack-backend-migrate
-    newTag: test
+- name: smtrack-backend
+  newTag: sha-14521ae
+- name: smtrack-backend-migrate
+  newName: -migrate
+  newTag: sha-14521ae
