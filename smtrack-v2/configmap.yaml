@@ -37,7 +37,7 @@ data:
   RABBITMQ_LOG_QUEUE: "log_queue"
   RABBITMQ_FCM_QUEUE: "fcm_notification_queue"
 
-  # Legacy sync (ADR-0007). Enable only after the queue is set up and the backfill ran.
+  # Legacy sync (ADR-0007). The queue must exist first (legacy-sync-setup-job.yaml).
   LEGACY_SYNC_ENABLED: "true"
   RABBITMQ_LEGACY_EXCHANGE: "legacy.sync"
   RABBITMQ_LEGACY_SYNC_QUEUE: "legacy_sync_queue"

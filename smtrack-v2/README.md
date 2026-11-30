@@ -15,7 +15,8 @@ are external: nothing here installs them.
 | `legacy-reconcile-cronjob.yaml` | yes | Daily legacy sync check; starts suspended |
 | `ingress.yaml` | yes | `https://api.siamatic.work/log`; TLS Secret `smtrack-v2-backend-tls` |
 | `archive-backfill-job.yaml` | **no** | One-off archive backfill / verify, applied by hand |
-| `legacy-backfill-job.yaml` | **no** | One-off metadata import from the old system, applied by hand |
+| `legacy-sync-setup-job.yaml` | **no** | One-off creation of the legacy sync queues, applied by hand |
+| `legacy-relay.yaml` | **not yet** | Legacy change relay (1 replica); added to the kustomization when sync is switched on |
 | `secrets.example.yaml` | **no** | Template of the two Secrets |
 | `secrets/` | **no** | Real Secret manifests; ignored by Git, exist only on the operator's machine |
 | `argocd/application.yaml` | **no** | The Argo CD Application, applied once |
@@ -35,7 +36,7 @@ are external: nothing here installs them.
    |---|---|---|
    | variable | `GITOPS_REPOSITORY` | `efangly/thanes-configs` |
    | secret | `GITOPS_TOKEN` | fine-grained PAT for that repository, Contents: read and write |
-   | secret | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | allowed to push `siamatic/smtrack-backend` and `-migrate` |
+   | secret | `DOCKER_USERNAME`, `DOCKER_PASSWORD` | allowed to push `siamatic/smtrack-backend` and `-migrate` |
    | secret | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | notifications (optional) |
 
    Commit this directory **before** the CI deploy job runs, and let one CI run succeed so
@@ -79,9 +80,11 @@ is exported by the CronJob, and the retention policy can drop unarchived data.
 
 ## Legacy sync
 
-See `docs/legacy-sync-contract.md` in the backend repository. Queue setup →
-`legacy-backfill-job.yaml` → set `LEGACY_SYNC_ENABLED: "true"` → unsuspend
-`smtrack-v2-backend-legacy-reconcile`.
+Follow `docs/k8s-prod-deploy.md` in the backend repository (contract:
+`docs/legacy-sync-contract.md`): queue setup Job and broker policy → first sync → install
+the triggers and load the snapshot → add `legacy-relay.yaml` to the kustomization →
+reconcile → unsuspend `smtrack-v2-backend-legacy-reconcile`. The relay needs the Secret
+`smtrack-v2-legacy-relay` (see `secrets.example.yaml`).
 
 ## Limits
 

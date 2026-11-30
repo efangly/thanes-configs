@@ -1,0 +1,47 @@
+# One-off: create the legacy sync exchange, queue and DLQs, and print the broker policy
+# commands (docs/k8s-prod-deploy.md in the backend repository, step 6).
+# NOT synced by Argo CD (not in kustomization.yaml): apply it by hand, before the app.
+# Set the image tag below to the one in kustomization.yaml (CI does not rewrite it).
+#   kubectl -n smtrack delete job smtrack-v2-backend-legacy-sync-setup --ignore-not-found
+#   kubectl apply -f configmap.yaml -f legacy-sync-setup-job.yaml
+#   kubectl -n smtrack logs -f job/smtrack-v2-backend-legacy-sync-setup
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smtrack-v2-backend-legacy-sync-setup
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-v2-backend
+    app.kubernetes.io/component: legacy-sync-setup
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smtrack-v2-backend
+        app.kubernetes.io/component: legacy-sync-setup
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: setup
+          image: docker.io/siamatic/smtrack-backend:test
+          imagePullPolicy: Always
+          command: ["node", "dist/cli/legacy-sync-setup"]
+          envFrom:
+            - configMapRef:
+                name: smtrack-v2-backend-config
+            - secretRef:
+                name: smtrack-v2-backend-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

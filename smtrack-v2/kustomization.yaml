@@ -3,7 +3,8 @@
 # Deliberately left out:
 #   - secrets.example.yaml      template only; the real Secrets are created out of band
 #   - archive-backfill-job.yaml one-off Job, applied by hand during the retention cut-over
-#   - legacy-backfill-job.yaml  one-off Job, applied by hand before enabling legacy sync
+#   - legacy-sync-setup-job.yaml  one-off Job, applied by hand before the first sync
+#   - legacy-relay.yaml         added to resources when legacy sync is switched on
 #   - argocd/                   the Application itself
 #
 # The backend repository's CI (.github/workflows/ci-cd.yml) runs `kustomize edit set image`

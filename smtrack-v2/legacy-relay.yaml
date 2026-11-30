@@ -1,0 +1,52 @@
+# Relay of the old system's changes into legacy.sync (ADR-0008).
+# NOT in kustomization.yaml yet: add it in step 7 of docs/k8s-prod-deploy.md, after the
+# triggers are installed and the Secret smtrack-v2-legacy-relay exists.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtrack-v2-legacy-relay
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-v2-legacy-relay
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # ต้องมีตัวเดียวเสมอ: Recreate กันตัวใหม่ขึ้นก่อนตัวเก่าปล่อย lock
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smtrack-v2-legacy-relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smtrack-v2-legacy-relay
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: relay
+          image: smtrack-backend # kustomize ใส่ tag ให้
+          imagePullPolicy: Always
+          command: ["node", "dist/cli/legacy-relay"]
+          envFrom:
+            - secretRef:
+                name: smtrack-v2-legacy-relay
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
