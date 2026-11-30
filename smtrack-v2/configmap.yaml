@@ -26,8 +26,6 @@ data:
   # The pod name is appended, so client IDs never collide.
   MQTT_CLIENT_ID: "smtrack-v2-backend"
   MQTT_LOG_TOPIC: "devices/+/log"
-  # TODO: the realtime topic is not agreed with firmware yet.
-  MQTT_REALTIME_TOPIC: "devices/+/telemetry"
   MQTT_NOTIFICATION_TOPIC_PREFIX: "notification"
   MQTT_SHARED_GROUP: "smtrack-ingest"
 
