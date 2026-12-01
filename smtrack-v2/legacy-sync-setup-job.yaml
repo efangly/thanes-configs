@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: setup
-          image: docker.io/siamatic/smtrack-backend:test
+          image: docker.io/siamatic/smtrack-backend:sha-d6f3dc0
           imagePullPolicy: Always
           command: ["node", "dist/cli/legacy-sync-setup"]
           envFrom:
