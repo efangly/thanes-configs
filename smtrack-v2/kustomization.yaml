@@ -27,7 +27,7 @@ resources:
 images:
 - name: smtrack-backend
   newName: docker.io/siamatic/smtrack-backend
-  newTag: sha-be4bca8
+  newTag: sha-534050e
 - name: smtrack-backend-migrate
   newName: docker.io/siamatic/smtrack-backend-migrate
-  newTag: sha-be4bca8
+  newTag: sha-534050e
