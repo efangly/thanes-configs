@@ -3,9 +3,9 @@
 # (ADR-0005/0006, docs/archive-operations.md in the backend repository).
 # Day 1 does the work; days 2-3 retry a failed day 1.
 #
-# Starts in --dry-run: it only reports what it would do. Read the job log
+# Cut-over finished (backfill + verify passed 2026-12-07): runs for real. Read the job log
 #   kubectl -n smtrack logs job/<name>
-# and finish the cut-over (README) before deleting "--dry-run" and committing.
+# To go back to report-only, add "--dry-run" to args.
 #
 # Run it now instead of waiting:
 #   kubectl -n smtrack create job --from=cronjob/smtrack-v2-backend-archive-export archive-manual-$(date +%s)
@@ -51,7 +51,7 @@ spec:
               image: smtrack-backend
               imagePullPolicy: Always
               command: ["node", "dist/cli/archive-job"]
-              args: ["export-and-drop", "--dry-run"]
+              args: ["export-and-drop"]
               envFrom:
                 - configMapRef:
                     name: smtrack-v2-backend-config
