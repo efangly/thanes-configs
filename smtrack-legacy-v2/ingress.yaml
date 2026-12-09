@@ -1,0 +1,34 @@
+# Public HTTPS entry to the SMtrack legacy backend: https://api.siamatic.work/legacy
+# The host is shared with authentication-v2 (/auth) and smtrack-v2-backend (/log).
+# The ClusterIssuer thanes-auth-issuer is cluster-wide and owned by thanes-auth
+# (thanes-auth/cluster-issuer.yaml); do not declare it again here.
+# cert-manager creates the Certificate and the smtrack-legacy-v2-backend-tls Secret.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smtrack-legacy-v2-backend
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+  annotations:
+    cert-manager.io/cluster-issuer: thanes-auth-issuer
+    # Archive export and restore handle a whole month in one request.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.siamatic.work
+      secretName: smtrack-legacy-v2-backend-tls
+  rules:
+    - host: api.siamatic.work
+      http:
+        paths:
+          - path: /legacy
+            pathType: Prefix
+            backend:
+              service:
+                name: smtrack-legacy-v2-backend
+                port:
+                  name: http

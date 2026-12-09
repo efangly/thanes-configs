@@ -1,0 +1,54 @@
+# prisma migrate deploy. NOT synced by Argo CD: apply it by hand.
+#
+# WARNING: it applies every pending migration. 20260727000100_templogs_retention_policy
+# makes TimescaleDB drop TempLogs older than 6 months within minutes. Follow
+# "Database migration" in README.md before the first run.
+#
+# `prisma` is a devDependency, so this uses the image built from the Dockerfile's `build`
+# target. Set the tag to the one in kustomization.yaml, then:
+#   kubectl -n smtrack delete job smtrack-legacy-v2-backend-migrate --ignore-not-found
+#   kubectl apply -f migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smtrack-legacy-v2-backend-migrate
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+    app.kubernetes.io/component: migrate
+    app.kubernetes.io/part-of: smtrack
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smtrack-legacy-v2-backend
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: docker.io/siamatic/tms-backend-migrate:sha-0000000
+          imagePullPolicy: Always
+          command: ["npx", "prisma", "migrate", "deploy"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: smtrack-legacy-v2-backend-secrets
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

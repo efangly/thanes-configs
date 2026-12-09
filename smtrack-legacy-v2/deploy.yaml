@@ -1,0 +1,120 @@
+# SMtrack legacy backend: REST on :8080 (global prefix /legacy) and the RabbitMQ
+# onlinestatus consumer.
+#
+# Needs, before it can start:
+#   - Secret smtrack-legacy-v2-backend-secrets   (template: secrets.example.yaml)
+#   - ConfigMap smtrack-legacy-v2-backend-config (configmap.yaml, synced with this file)
+#   - the database migrations (migrate-job.yaml, applied by hand; see README.md)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtrack-legacy-v2-backend
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+    app.kubernetes.io/component: api
+spec:
+  # Keep at 1: the monthly archive export is an in-process @Cron, so every replica
+  # would run it at the same time.
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smtrack-legacy-v2-backend
+      app.kubernetes.io/component: api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smtrack-legacy-v2-backend
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      # 1000 = user `node` of the node:22-alpine base image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: smtrack-legacy-backend
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: smtrack-legacy-v2-backend-config
+            - secretRef:
+                name: smtrack-legacy-v2-backend-secrets
+          lifecycle:
+            # Let the endpoint be removed before the process gets SIGTERM.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /legacy/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          # /legacy/health checks the database and Redis: it takes the pod out of the
+          # Service when one is gone, but must not restart it.
+          readinessProbe:
+            httpGet:
+              path: /legacy/health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smtrack-legacy-v2-backend
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

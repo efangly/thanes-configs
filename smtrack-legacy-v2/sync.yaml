@@ -1,0 +1,149 @@
+# One-way sync from the old database, until cut-over. NOT synced by Argo CD: apply by hand.
+# Runbook: scripts/legacy-sync/README.md in the legacy backend repository.
+#
+# Before applying:
+#   - migrate the database with the retention migration held back (README.md)
+#   - create the Secret smtrack-legacy-v2-sync-secrets with DATABASE_URL and
+#     SOURCE_DATABASE_URL (preferably a read-only user on the old database);
+#     It does not use the API's Secret.
+#   - the image tag below was built by hand from commit dc081e0 (CI does not update it)
+#
+# REMOVE all of this at cut-over (kubectl delete -f sync.yaml). Running it after the new
+# service takes real traffic deletes rows the new service wrote today.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtrack-legacy-v2-sync
+  namespace: smtrack
+  labels: &labels
+    app.kubernetes.io/name: smtrack-legacy-v2-sync
+    app.kubernetes.io/part-of: smtrack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smtrack-legacy-v2-sync
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          image: docker.io/siamatic/tms-backend:sync-dc081e0
+          command: ["node", "dist/cli/legacy-sync.js"]
+          env:
+            - name: TZ
+              value: Asia/Bangkok
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: DATABASE_URL }
+            - name: SOURCE_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: SOURCE_DATABASE_URL }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+# Nightly comparison, before the old system's midnight purge.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smtrack-legacy-v2-sync-verify
+  namespace: smtrack
+spec:
+  schedule: "30 23 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: verify
+              image: docker.io/siamatic/tms-backend:sync-dc081e0
+              command: ["node", "dist/cli/legacy-sync.js", "--verify"]
+              env:
+                - name: TZ
+                  value: Asia/Bangkok
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: DATABASE_URL }
+                - name: SOURCE_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: SOURCE_DATABASE_URL }
+              resources:
+                requests: { cpu: 100m, memory: 256Mi }
+                limits: { memory: 512Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+---
+# Fails (exit 1) when the sync stops making progress; there is no notification channel.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smtrack-legacy-v2-sync-health
+  namespace: smtrack
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: health
+              image: docker.io/siamatic/tms-backend:sync-dc081e0
+              command: ["node", "dist/cli/legacy-sync.js", "--health"]
+              env:
+                - name: TZ
+                  value: Asia/Bangkok
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: DATABASE_URL }
+                - name: SOURCE_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: SOURCE_DATABASE_URL }
+              resources:
+                requests: { cpu: 100m, memory: 256Mi }
+                limits: { memory: 512Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]

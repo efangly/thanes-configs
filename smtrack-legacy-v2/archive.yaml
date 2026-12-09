@@ -1,0 +1,129 @@
+# Monthly archive of TempLogs to object storage. Stays after the cut-over (unlike sync.yaml).
+# NOT synced by Argo CD: apply by hand. Docs: docs/legacy/archive-retention.md
+#
+# Why monthly is safe: the database drops chunks older than 60 days (retention policy) and a
+# chunk is 30 days, so the first day of a month survives at least ~60 days. Exporting the
+# previous month on the 1st leaves about 29 days to repair a failed run.
+#
+# Before applying:
+#   - the image below (built by hand from commit 629fcf9, CI does not update it) has
+#     dist/cli/legacy-archive-monthly.js; the older sync-dc081e0 image does NOT
+#   - create the Secret smtrack-legacy-v2-archive-secrets with DATABASE_URL (the new database),
+#     ARCHIVE_S3_ACCESS_KEY and ARCHIVE_S3_SECRET_KEY (the user from create-archive-bucket.sh)
+#   - the API's own cron (0 3 1 * *) does the same export; it is not deployed yet. When it is,
+#     disable one of the two (they write the same object).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smtrack-legacy-v2-archive-export
+  namespace: smtrack
+spec:
+  schedule: "0 3 1 * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: export
+              image: docker.io/siamatic/tms-backend:sync-629fcf9
+              command: ["node", "dist/cli/legacy-archive-monthly.js", "--previous-month"]
+              env:
+                - name: TZ
+                  value: Asia/Bangkok
+                - name: ARCHIVE_S3_ENDPOINT
+                  value: "http://siamatic.co.th:9000"
+                - name: ARCHIVE_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: ARCHIVE_S3_REGION
+                  value: us-east-1
+                - name: ARCHIVE_S3_BUCKET
+                  value: smtrack-legacy-archive
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-archive-secrets, key: DATABASE_URL }
+                - name: ARCHIVE_S3_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      { name: smtrack-legacy-v2-archive-secrets, key: ARCHIVE_S3_ACCESS_KEY }
+                - name: ARCHIVE_S3_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      { name: smtrack-legacy-v2-archive-secrets, key: ARCHIVE_S3_SECRET_KEY }
+              resources:
+                requests: { cpu: 100m, memory: 256Mi }
+                limits: { memory: 512Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+---
+# Fails (exit 1) when a finished month still in the table has no archive. The failed Job is the
+# only signal; nothing is sent anywhere.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smtrack-legacy-v2-archive-check
+  namespace: smtrack
+spec:
+  schedule: "0 5 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: check
+              image: docker.io/siamatic/tms-backend:sync-629fcf9
+              command: ["node", "dist/cli/legacy-archive-monthly.js", "--check"]
+              env:
+                - name: TZ
+                  value: Asia/Bangkok
+                - name: ARCHIVE_S3_ENDPOINT
+                  value: "http://siamatic.co.th:9000"
+                - name: ARCHIVE_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: ARCHIVE_S3_REGION
+                  value: us-east-1
+                - name: ARCHIVE_S3_BUCKET
+                  value: smtrack-legacy-archive
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: smtrack-legacy-v2-archive-secrets, key: DATABASE_URL }
+                - name: ARCHIVE_S3_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      { name: smtrack-legacy-v2-archive-secrets, key: ARCHIVE_S3_ACCESS_KEY }
+                - name: ARCHIVE_S3_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      { name: smtrack-legacy-v2-archive-secrets, key: ARCHIVE_S3_SECRET_KEY }
+              resources:
+                requests: { cpu: 50m, memory: 192Mi }
+                limits: { memory: 384Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]

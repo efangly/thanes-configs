@@ -1,0 +1,32 @@
+# Non-secret settings of the SMtrack legacy backend. Secret values (database, Redis and
+# RabbitMQ URLs, JWT/device secrets, Slack webhook, S3 keys) are in the
+# smtrack-legacy-v2-backend-secrets Secret instead; see secrets.example.yaml.
+#
+# Pods read this with envFrom, which does not reload. After changing a value:
+#   kubectl -n smtrack rollout restart deploy/smtrack-legacy-v2-backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smtrack-legacy-v2-backend-config
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-legacy-v2-backend
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  PORT: "8080"
+  # Comma-separated origins. TODO: set to the frontend origin; empty allows every origin.
+  CORS_ORIGIN: ""
+
+  # The onlinestatus consumer. The old `legacy` Deployment may use the same queue:
+  # two consumers on one queue split its messages.
+  RABBITMQ_DEVICE_QUEUE: "tms_queue"
+
+  # TempLogs archive. Must match the retention policy interval in the database.
+  ARCHIVE_RETENTION_DAYS: "60"
+  # S3-compatible storage (MinIO). The bucket must already exist.
+  # TODO: confirm endpoint and bucket name.
+  ARCHIVE_S3_ENDPOINT: "http://siamatic.co.th:9000"
+  ARCHIVE_S3_FORCE_PATH_STYLE: "true"
+  ARCHIVE_S3_REGION: "us-east-1"
+  ARCHIVE_S3_BUCKET: "smtrack-legacy-archive"
