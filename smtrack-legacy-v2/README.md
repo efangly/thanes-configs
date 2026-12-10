@@ -11,7 +11,7 @@ RabbitMQ and S3/MinIO are external: nothing here installs them.
 | `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-legacy-v2-backend` (http 8080) |
 | `ingress.yaml` | yes | `https://api.siamatic.work/legacy`; TLS Secret `smtrack-legacy-v2-backend-tls` |
 | `migrate-job.yaml` | **no** | `prisma migrate deploy`, applied by hand |
-| `sync.yaml` | **no** | Temporary one-way sync from the old database; applied by hand, removed at cut-over. While it runs, leave `RABBITMQ_URL` out of the Secret and do not route `/legacy` here |
+| `sync.yaml` | **no** | Temporary one-way sync from the old database; applied by hand, removed at cut-over. While it runs, leave `RABBITMQ_URL` out of the Secret and keep devices and users of the old system off `/legacy` here: the sync removes rows of the current day that the old database does not have |
 | `archive.yaml` | **no** | Monthly export of TempLogs to object storage (`--previous-month`, 1st 03:00) and a daily `--check` that fails when a finished month still in the table has no archive. Kept after cut-over. Needs the Secret `smtrack-legacy-v2-archive-secrets` (`DATABASE_URL`, `ARCHIVE_S3_ACCESS_KEY`, `ARCHIVE_S3_SECRET_KEY`); applied by hand |
 | `secrets.example.yaml` | **no** | Template of the Secret |
 | `secrets/` | **no** | Real Secret manifest; ignored by Git, exists only on the operator's machine |

@@ -18,7 +18,8 @@ metadata:
   name: smtrack-legacy-v2-archive-export
   namespace: smtrack
 spec:
-  schedule: "0 3 1 * *"
+  # One hour after the API's own export, so the two never write at the same time.
+  schedule: "0 4 1 * *"
   timeZone: Asia/Bangkok
   concurrencyPolicy: Forbid
   jobTemplate:
