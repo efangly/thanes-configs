@@ -20,4 +20,4 @@ resources:
 images:
 - name: t-log-backend
   newName: docker.io/siamatic/t-log
-  newTag: sha-0000000
+  newTag: sha-9a9b6d7
