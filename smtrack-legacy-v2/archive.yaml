@@ -6,12 +6,11 @@
 # previous month on the 1st leaves about 29 days to repair a failed run.
 #
 # Before applying:
-#   - the image below (built by hand from commit 629fcf9, CI does not update it) has
-#     dist/cli/legacy-archive-monthly.js; the older sync-dc081e0 image does NOT
+#   - the image below (built by hand from commit 36e5325, CI does not update it) has
+#     dist/cli/legacy-archive-monthly.js and refuses to overwrite a fuller archive
 #   - create the Secret smtrack-legacy-v2-archive-secrets with DATABASE_URL (the new database),
 #     ARCHIVE_S3_ACCESS_KEY and ARCHIVE_S3_SECRET_KEY (the user from create-archive-bucket.sh)
-#   - the API's own cron (0 3 1 * *) does the same export; it is not deployed yet. When it is,
-#     disable one of the two (they write the same object).
+#   - the API's own cron (0 3 1 * *) does the same export one hour before this job
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -37,7 +36,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: export
-              image: docker.io/siamatic/tms-backend:sync-629fcf9
+              image: docker.io/siamatic/tms-backend:sha-36e5325
               command: ["node", "dist/cli/legacy-archive-monthly.js", "--previous-month"]
               env:
                 - name: TZ
@@ -96,7 +95,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: docker.io/siamatic/tms-backend:sync-629fcf9
+              image: docker.io/siamatic/tms-backend:sha-36e5325
               command: ["node", "dist/cli/legacy-archive-monthly.js", "--check"]
               env:
                 - name: TZ

@@ -61,6 +61,9 @@ spec:
             # consume from a broker yet. REMOVE at cut-over.
             - name: RABBITMQ_URL
               value: ""
+            # Node's default heap (about 390 MB under the 768Mi limit) was not enough.
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=560"
           lifecycle:
             # Let the endpoint be removed before the process gets SIGTERM.
             preStop:
