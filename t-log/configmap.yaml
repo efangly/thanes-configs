@@ -1,0 +1,29 @@
+# Non-secret settings of the t-log (mCOLD) backend. Secret values (database URL, MQTT
+# login, JWT_SECRET, SECRET_KEY) are in the t-log-backend-secrets Secret instead; see
+# secrets.example.yaml.
+#
+# Pods read this with envFrom, which does not reload. After changing a value:
+#   kubectl -n smtrack rollout restart deploy/t-log-backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: t-log-backend-config
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: t-log-backend
+data:
+  HTTP_ADDR: ":8080"
+  # Must match the path in ingress.yaml and in the probes of deploy.yaml.
+  BASE_PATH: "/tlog"
+  # TODO: confirm the broker the mCOLD devices publish to. It needs messages >= 8 KB.
+  MQTT_BROKER_URL: "mqtt://siamatic.thddns.net:1883"
+  # Persistent session: keep it stable (queued device data follows this id) and use it
+  # nowhere else, or the two clients keep disconnecting each other.
+  MQTT_CLIENT_ID: "t-log-backend"
+  MQTT_WORKERS: "4"
+  # Hypertables and compression; falls back to plain tables if the extension is missing.
+  TIMESCALE: "true"
+  # 0 = keep trip records forever.
+  RETENTION_DAYS: "0"
+  # Token roles that see their whole tenant and may write.
+  JWT_ADMIN_ROLES: "SUPER,ADMIN"
