@@ -15,8 +15,8 @@ data:
   NODE_ENV: "production"
   LOG_LEVEL: "info"
   PORT: "8080"
-  # Comma-separated origins. TODO: set to the frontend origin; empty allows every origin.
-  CORS_ORIGIN: ""
+  # Comma-separated browser origins allowed to call the API; empty would allow every origin.
+  CORS_ORIGIN: "https://siamatic.work"
 
   # The onlinestatus consumer. The old `legacy` Deployment may use the same queue:
   # two consumers on one queue split its messages.
