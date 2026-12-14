@@ -1,0 +1,31 @@
+# Public HTTPS entry to the dashboard: https://siamatic.work
+# The host name must resolve to this cluster before cert-manager can complete the HTTP-01
+# challenge. It is also the only origin legacy_backend allows (smtrack-legacy-v2 CORS_ORIGIN).
+# The ClusterIssuer thanes-auth-issuer is cluster-wide and owned by thanes-auth; do not
+# declare it again here. cert-manager creates the Certificate and the Secret below.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smtrack-dashboard
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-dashboard
+  annotations:
+    cert-manager.io/cluster-issuer: thanes-auth-issuer
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - siamatic.work
+      secretName: smtrack-dashboard-tls
+  rules:
+    - host: siamatic.work
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: smtrack-dashboard
+                port:
+                  name: http

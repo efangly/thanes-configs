@@ -1,0 +1,21 @@
+# What Argo CD syncs (argocd/application.yaml points here).
+#
+# Deliberately left out:
+#   - argocd/  the Application itself
+#
+# The dashboard repository's CI (.github/workflows/ci-cd.yml) runs `kustomize edit set image`
+# in this directory after each push to its main, rewriting the images: block below.
+# sha-0000000 is a placeholder; no such image exists until CI has run once.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: smtrack
+labels:
+- pairs:
+    app.kubernetes.io/part-of: smtrack
+resources:
+- deploy.yaml
+- ingress.yaml
+images:
+- name: smtrack-dashboard
+  newName: docker.io/siamatic/smtrack-dashboard
+  newTag: sha-0000000
