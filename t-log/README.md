@@ -63,5 +63,10 @@ Check locally before pushing: `kubectl kustomize .`
 - **Do not run a local server against the production database and broker.** It would consume
   and acknowledge device data alongside this one.
 - Devices must be registered (`POST /tlog/api/v1/devices`) before their data is accepted.
-- The broker connection is plain MQTT; Wi-Fi passwords in device config cross it in clear
-  until TLS and ACLs are set up.
+- The server connects to the broker over TLS (`mqtts://siamatic.co.th:8883`). Plain MQTT on
+  1883 is still open on the broker, so Wi-Fi passwords in device config still cross it in
+  clear when a device uses that port. Close it, and set per-device logins and ACLs, once the
+  devices use TLS.
+- The `MQTT_BROKER_URL` change needs `kubectl -n smtrack rollout restart deploy/t-log-backend`
+  (the ConfigMap is read with `envFrom`). `MQTT_USERNAME` and `MQTT_PASSWORD` in the Secret
+  must be valid on the 8883 listener.
