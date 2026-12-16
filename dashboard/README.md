@@ -45,7 +45,7 @@ workflow), then run the `ci-cd` workflow on `main`.
 
 | Variable | Default | Change when |
 |---|---|---|
-| `NEXT_PUBLIC_ENABLED_PRODUCTS` | `smtrack,legacy` | Legacy pages are read only while sync runs. `mcold`: only with `MCOLD_API_BASE_URL` set in `deploy.yaml` |
+| `NEXT_PUBLIC_ENABLED_PRODUCTS` | `smtrack,legacy,tlog` | Legacy pages are read only while sync runs. `tlog`: only with `TLOG_API_BASE_URL` set in `deploy.yaml` |
 | `NEXT_PUBLIC_AUTH_SYNC_ACTIVE` | `true` | `false` after the auth cutover (removes the "edits may be overwritten" warning) |
 | `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` | `false` | `true` only after the legacy cutover and after sync is stopped |
 

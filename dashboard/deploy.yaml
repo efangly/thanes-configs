@@ -1,8 +1,8 @@
 # SMtrack dashboard: Next.js (standalone) on :3100.
 #
 # No ConfigMap or Secret: every NEXT_PUBLIC_* value is baked into the image by CI, and the
-# browser talks to the APIs directly. When mCOLD is switched on, add the server-side
-# MCOLD_API_BASE_URL under env: (the /api/mcold proxy answers 503 without it).
+# browser talks to the APIs directly. The server-side TLOG_API_BASE_URL under env: is read
+# at run time (the /api/tlog proxy answers 503 without it).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -80,6 +80,9 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 3
+          env:
+            - name: TLOG_API_BASE_URL
+              value: https://api.siamatic.work/tlog
           volumeMounts:
             - name: tmp
               mountPath: /tmp
