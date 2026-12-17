@@ -12,6 +12,8 @@ metadata:
     app.kubernetes.io/name: smtrack-dashboard
   annotations:
     cert-manager.io/cluster-issuer: thanes-auth-issuer
+    # tlog firmware upload goes through /api/tlog; ~1.6 MB is over nginx's 1m default.
+    nginx.ingress.kubernetes.io/proxy-body-size: "5m"
 spec:
   ingressClassName: nginx
   tls:
