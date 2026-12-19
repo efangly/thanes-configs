@@ -18,4 +18,4 @@ resources:
 images:
 - name: smtrack-dashboard
   newName: docker.io/siamatic/smtrack-dashboard
-  newTag: sha-96def0c
+  newTag: sha-1286735
