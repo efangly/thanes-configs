@@ -21,6 +21,10 @@ data:
   BCRYPT_COST: "12"
   # How long cmd/purge keeps soft-deleted records.
   SOFT_DELETE_RETENTION: "365d"
+  # Every self-registered user (POST /auth/register) is placed here as GUEST (auth ADR 0009).
+  # Keep only demo data in this tenant and department.
+  DEMO_TENANT_ID: "HID-DEMO"
+  DEMO_DEPARTMENT_IDS: "WID-GUEST"
   # Comma-separated CIDRs/IPs of KrakenD (or whatever proxies sit in front). Requests from
   # these peers are rate-limited by the client found in X-Forwarded-For.
   # TODO: set to the pod CIDR / addresses of the KrakenD pods.
