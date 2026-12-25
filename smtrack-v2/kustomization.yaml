@@ -15,7 +15,6 @@ namespace: smtrack
 labels:
 - pairs:
     app.kubernetes.io/part-of: smtrack
-- fcm-service.yaml
 resources:
 - configmap.yaml
 - migrate-job.yaml
@@ -25,6 +24,7 @@ resources:
 - legacy-reconcile-cronjob.yaml
 - legacy-relay.yaml
 - ingress.yaml
+- fcm-service.yaml
 images:
 - name: smtrack-backend
   newName: docker.io/siamatic/smtrack-backend
