@@ -10,7 +10,7 @@ are external: nothing here installs them.
 | `configmap.yaml` | yes | `smtrack-v2-backend-config`: non-secret settings |
 | `migrate-job.yaml` | yes | `prisma migrate deploy`, a Sync hook that runs before the Deployment |
 | `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-v2-backend` (http 3000, grpc 50051) |
-| `fcm-service.yaml` | **not yet** | Push sender (1 replica); see "Push notifications" |
+| `fcm-service.yaml` | yes | Push sender (1 replica); see "Push notifications" |
 | `archive-export-cronjob.yaml` | yes | Monthly archive and chunk drop; starts in `--dry-run` |
 | `archive-cleanup-cronjob.yaml` | yes | Hourly cleanup of restored data |
 | `legacy-reconcile-cronjob.yaml` | yes | Daily legacy sync check; starts suspended |

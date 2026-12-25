@@ -1,9 +1,7 @@
 # smtrack-fcm-service: fcm_notification_queue → Firebase Cloud Messaging (project thanes-app).
 #
-# Commented out in kustomization.yaml until:
-#   - Secret smtrack-fcm-service-secrets with RABBITMQ_URL and service-account.json
-#     (template: secrets.example.yaml), and
-#   - a published image, its tag set in the images: block by the service's CI.
+# Needs the Secret smtrack-fcm-service-secrets (template: secrets.example.yaml). The
+# image tag is set in kustomization.yaml by the service's CI: do not apply this file alone.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -54,8 +52,8 @@ spec:
             - name: FIREBASE_PROJECT_ID
               value: thanes-app
             # Tenant whose alerts the SERVICE role does not receive (legacy HID-DEVELOPMENT).
-            # - name: DEV_TENANT_ID
-            #   value: ""
+            - name: DEV_TENANT_ID
+              value: HID-DEVELOPMENT
           volumeMounts:
             - name: firebase-key
               mountPath: /secrets

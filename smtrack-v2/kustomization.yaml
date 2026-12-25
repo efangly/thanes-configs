@@ -15,8 +15,7 @@ namespace: smtrack
 labels:
 - pairs:
     app.kubernetes.io/part-of: smtrack
-# Uncomment once the Secret exists and CI has set the image tag below (README, "Push notifications").
-# - fcm-service.yaml
+- fcm-service.yaml
 resources:
 - configmap.yaml
 - migrate-job.yaml
