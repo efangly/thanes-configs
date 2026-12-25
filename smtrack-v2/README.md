@@ -10,6 +10,7 @@ are external: nothing here installs them.
 | `configmap.yaml` | yes | `smtrack-v2-backend-config`: non-secret settings |
 | `migrate-job.yaml` | yes | `prisma migrate deploy`, a Sync hook that runs before the Deployment |
 | `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-v2-backend` (http 3000, grpc 50051) |
+| `fcm-service.yaml` | **not yet** | Push sender (1 replica); see "Push notifications" |
 | `archive-export-cronjob.yaml` | yes | Monthly archive and chunk drop; starts in `--dry-run` |
 | `archive-cleanup-cronjob.yaml` | yes | Hourly cleanup of restored data |
 | `legacy-reconcile-cronjob.yaml` | yes | Daily legacy sync check; starts suspended |
@@ -17,7 +18,7 @@ are external: nothing here installs them.
 | `archive-backfill-job.yaml` | **no** | One-off archive backfill / verify, applied by hand |
 | `legacy-sync-setup-job.yaml` | **no** | One-off creation of the legacy sync queues, applied by hand |
 | `legacy-relay.yaml` | **not yet** | Legacy change relay (1 replica); added to the kustomization when sync is switched on |
-| `secrets.example.yaml` | **no** | Template of the two Secrets |
+| `secrets.example.yaml` | **no** | Template of the Secrets |
 | `secrets/` | **no** | Real Secret manifests; ignored by Git, exist only on the operator's machine |
 | `argocd/application.yaml` | **no** | The Argo CD Application, applied once |
 
@@ -85,6 +86,26 @@ Follow `docs/k8s-prod-deploy.md` in the backend repository (contract:
 the triggers and load the snapshot → add `legacy-relay.yaml` to the kustomization →
 reconcile → unsuspend `smtrack-v2-backend-legacy-reconcile`. The relay needs the Secret
 `smtrack-v2-legacy-relay` (see `secrets.example.yaml`).
+
+## Push notifications
+
+`fcm-service.yaml` runs `smtrack-fcm-service` (its own repository), which sends the backend's
+`fcm_notification_queue` to Firebase project `thanes-app`. To switch it on:
+
+1. Put the service account key in `secrets/smtrack-fcm-service-secrets.yaml` (indented under
+   `service-account.json: |`), check `RABBITMQ_URL`, then
+   `kubectl apply -f secrets/smtrack-fcm-service-secrets.yaml`. Check that the APNs key is
+   uploaded in the Firebase console.
+2. In the service's repository set the CI variable `GITOPS_REPOSITORY` and the secrets
+   `GITOPS_TOKEN`, `DOCKER_USERNAME`, `DOCKER_PASSWORD`. Commit and push this directory, then
+   push the service to `main`; its CI sets the image tag in `kustomization.yaml`.
+3. Uncomment `fcm-service.yaml` in `kustomization.yaml`, commit and push.
+   `kubectl -n smtrack rollout status deploy/smtrack-fcm-service`
+4. With the queue empty, set `NOTIFICATION_PUSH_ENABLED: "true"` in `configmap.yaml`, push, and
+   `kubectl -n smtrack rollout restart deploy/smtrack-v2-backend`.
+
+The flag also turns on MQTT `notification/{deviceId}`. After it is on, replaying a notification
+dead letter queue pushes old alerts.
 
 ## Limits
 

@@ -23,6 +23,8 @@ resources:
 - archive-cleanup-cronjob.yaml
 - legacy-reconcile-cronjob.yaml
 - legacy-relay.yaml
+# Uncomment once the Secret exists and CI has set the image tag below (README, "Push notifications").
+# - fcm-service.yaml
 - ingress.yaml
 images:
 - name: smtrack-backend
@@ -31,3 +33,6 @@ images:
 - name: smtrack-backend-migrate
   newName: docker.io/siamatic/smtrack-backend-migrate
   newTag: sha-a9b1a3c
+- name: smtrack-fcm-service
+  newName: docker.io/siamatic/smtrack-fcm-service
+  newTag: set-by-ci

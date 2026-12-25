@@ -1,0 +1,89 @@
+# smtrack-fcm-service: fcm_notification_queue → Firebase Cloud Messaging (project thanes-app).
+#
+# Commented out in kustomization.yaml until:
+#   - Secret smtrack-fcm-service-secrets with RABBITMQ_URL and service-account.json
+#     (template: secrets.example.yaml), and
+#   - a published image, its tag set in the images: block by the service's CI.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtrack-fcm-service
+  namespace: smtrack
+  labels:
+    app.kubernetes.io/name: smtrack-fcm-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smtrack-fcm-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smtrack-fcm-service
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fcm-service
+          image: smtrack-fcm-service
+          ports:
+            - name: health
+              containerPort: 8080
+          env:
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: smtrack-fcm-service-secrets
+                  key: RABBITMQ_URL
+            - name: RABBITMQ_FCM_QUEUE
+              valueFrom:
+                configMapKeyRef:
+                  name: smtrack-v2-backend-config
+                  key: RABBITMQ_FCM_QUEUE
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /secrets/service-account.json
+            - name: FIREBASE_PROJECT_ID
+              value: thanes-app
+            # Tenant whose alerts the SERVICE role does not receive (legacy HID-DEVELOPMENT).
+            # - name: DEV_TENANT_ID
+            #   value: ""
+          volumeMounts:
+            - name: firebase-key
+              mountPath: /secrets
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: firebase-key
+          secret:
+            secretName: smtrack-fcm-service-secrets
+            defaultMode: 0440
+            items:
+              - key: service-account.json
+                path: service-account.json
