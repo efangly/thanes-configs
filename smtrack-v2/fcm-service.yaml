@@ -23,6 +23,13 @@ spec:
         app.kubernetes.io/name: smtrack-fcm-service
     spec:
       automountServiceAccountToken: false
+      # The nodes' resolv.conf has "search com": with the default ndots 5,
+      # oauth2.googleapis.com is tried as oauth2.googleapis.com.com first, which resolves
+      # to someone else's server. Every name used here is fully qualified.
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
