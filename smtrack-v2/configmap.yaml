@@ -57,3 +57,4 @@ data:
   # The archive gauges and their alerts need it.
   OTEL_EXPORTER_OTLP_ENDPOINT: ""
   NOTIFICATION_PUSH_ENABLED: "false"
+  GUEST_TENANT_ID: "TID-DEMO-APP"
