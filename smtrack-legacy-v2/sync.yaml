@@ -6,7 +6,7 @@
 #   - create the Secret smtrack-legacy-v2-sync-secrets with DATABASE_URL and
 #     SOURCE_DATABASE_URL (preferably a read-only user on the old database);
 #     It does not use the API's Secret.
-#   - the image tag below was built by hand from commit dc081e0 (CI does not update it)
+#   - the image tag below was built by hand from commit b2108d5 (CI does not update it)
 #
 # REMOVE all of this at cut-over (kubectl delete -f sync.yaml). Running it after the new
 # service takes real traffic deletes rows the new service wrote today.
@@ -30,6 +30,12 @@ spec:
       labels: *labels
     spec:
       automountServiceAccountToken: false
+      # Same as fcm-service: the nodes' resolv.conf has "search com", so resolve the
+      # fully qualified database and broker names first.
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -38,7 +44,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sync
-          image: docker.io/siamatic/tms-backend:sync-dc081e0
+          image: docker.io/siamatic/tms-backend:sync-b2108d5
           command: ["node", "dist/cli/legacy-sync.js"]
           env:
             - name: TZ
@@ -49,6 +55,16 @@ spec:
             - name: SOURCE_DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: smtrack-legacy-v2-sync-secrets, key: SOURCE_DATABASE_URL }
+            # Push new TMS alerts to the new app (fcm_notification_queue → fcm-service).
+            # Set to "false" to stop the pushes; the data sync carries on.
+            - name: NOTIFICATION_PUSH_ENABLED
+              value: "true"
+            - name: NOTIFICATION_RABBITMQ_URL
+              valueFrom:
+                secretKeyRef: { name: smtrack-fcm-service-secrets, key: RABBITMQ_URL }
+            - name: RABBITMQ_FCM_QUEUE
+              valueFrom:
+                configMapKeyRef: { name: smtrack-v2-backend-config, key: RABBITMQ_FCM_QUEUE }
           resources:
             requests: { cpu: 100m, memory: 256Mi }
             limits: { memory: 512Mi }
@@ -75,6 +91,11 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          # Same as the Deployment: resolve fully qualified names first.
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -83,7 +104,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: verify
-              image: docker.io/siamatic/tms-backend:sync-dc081e0
+              image: docker.io/siamatic/tms-backend:sync-b2108d5
               command: ["node", "dist/cli/legacy-sync.js", "--verify"]
               env:
                 - name: TZ
@@ -120,6 +141,11 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          # Same as the Deployment: resolve fully qualified names first.
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -128,7 +154,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: health
-              image: docker.io/siamatic/tms-backend:sync-dc081e0
+              image: docker.io/siamatic/tms-backend:sync-b2108d5
               command: ["node", "dist/cli/legacy-sync.js", "--health"]
               env:
                 - name: TZ
