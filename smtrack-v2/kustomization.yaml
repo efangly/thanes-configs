@@ -34,4 +34,4 @@ images:
   newTag: sha-3e7c929
 - name: smtrack-fcm-service
   newName: docker.io/siamatic/smtrack-fcm-service
-  newTag: sha-55cfdb3
+  newTag: sha-d8c7af4
