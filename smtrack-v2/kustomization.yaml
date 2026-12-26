@@ -28,10 +28,10 @@ resources:
 images:
 - name: smtrack-backend
   newName: docker.io/siamatic/smtrack-backend
-  newTag: sha-a5c1566
+  newTag: sha-3e7c929
 - name: smtrack-backend-migrate
   newName: docker.io/siamatic/smtrack-backend-migrate
-  newTag: sha-a5c1566
+  newTag: sha-3e7c929
 - name: smtrack-fcm-service
   newName: docker.io/siamatic/smtrack-fcm-service
   newTag: sha-55cfdb3
