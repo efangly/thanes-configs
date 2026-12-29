@@ -1,4 +1,4 @@
-# SMtrack v2 backend: REST + SSE on :3000 (global prefix /log), and MQTT and RabbitMQ
+# SMtrack v2 backend (Go): REST + SSE on :3000 (global prefix /log), and MQTT and RabbitMQ
 # consumers.
 #
 # Needs, before it can start:
@@ -16,7 +16,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  # Keep at 1: SSE fan-out is in-process (RxJS Subject in sse.service.ts), so with more
+  # Keep at 1: SSE fan-out is in-process (go/internal/adapters/driving/http/stream), so with more
   # replicas a client would miss events ingested by another pod. For the same reason there
   # is no PodDisruptionBudget (it would block node drains).
   replicas: 1
@@ -38,18 +38,18 @@ spec:
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
-      # 100:101 = user nestjs / group nodejs created in the Dockerfile. The image names the
-      # user, so runAsNonRoot needs the numeric IDs here.
+      # 10001 = user app created in go/Dockerfile. The image names the user, so
+      # runAsNonRoot needs the numeric IDs here.
       securityContext:
         runAsNonRoot: true
-        runAsUser: 100
-        runAsGroup: 101
-        fsGroup: 101
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: smtrack-backend
+          image: smtrack-backend-go
           imagePullPolicy: Always
           ports:
             - name: http
@@ -81,7 +81,6 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          # main.ts allows 30s for each startup step.
           startupProbe:
             httpGet:
               path: /log/health

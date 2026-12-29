@@ -19,6 +19,7 @@ resources:
 - configmap.yaml
 - migrate-job.yaml
 - deploy.yaml
+- legacy-worker.yaml
 - archive-export-cronjob.yaml
 - archive-cleanup-cronjob.yaml
 - legacy-reconcile-cronjob.yaml

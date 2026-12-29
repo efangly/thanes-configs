@@ -41,16 +41,16 @@ spec:
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
-            runAsUser: 100
-            runAsGroup: 101
-            fsGroup: 101
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
             seccompProfile:
               type: RuntimeDefault
           containers:
             - name: archive
-              image: smtrack-backend
+              image: smtrack-backend-go
               imagePullPolicy: Always
-              command: ["node", "dist/cli/archive-job"]
+              command: ["archive-job"]
               args: ["export-and-drop"]
               envFrom:
                 - configMapRef:

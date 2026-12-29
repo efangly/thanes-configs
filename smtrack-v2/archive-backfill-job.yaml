@@ -36,16 +36,16 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 100
-        runAsGroup: 101
-        fsGroup: 101
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: archive
-          image: docker.io/siamatic/smtrack-backend:test
+          image: docker.io/siamatic/smtrack-backend-go:test
           imagePullPolicy: Always
-          command: ["node", "dist/cli/archive-job"]
+          command: ["archive-job"]
           args: ["backfill", "--dry-run"]
           envFrom:
             - configMapRef:

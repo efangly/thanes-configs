@@ -1,6 +1,7 @@
 # smtrack-v2 — Kubernetes manifests for the SMtrack v2 backend
 
-IoT telemetry/log ingestion and notification backend (NestJS). Argo CD syncs this
+IoT telemetry/log ingestion and notification backend (Go; NestJS remains for the legacy
+sync until cutover — `docs/go-switch-runbook.md` in the backend repository). Argo CD syncs this
 directory through `kustomization.yaml`. TimescaleDB, Redis, RabbitMQ, MQTT and S3/MinIO
 are external: nothing here installs them.
 
@@ -10,6 +11,7 @@ are external: nothing here installs them.
 | `configmap.yaml` | yes | `smtrack-v2-backend-config`: non-secret settings |
 | `migrate-job.yaml` | yes | `prisma migrate deploy`, a Sync hook that runs before the Deployment |
 | `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-v2-backend` (http 3000) |
+| `legacy-worker.yaml` | yes | NestJS with `APP_ROLE=legacy-worker`: applies the legacy sync, nothing else |
 | `fcm-service.yaml` | yes | Push sender (1 replica); see "Push notifications" |
 | `archive-export-cronjob.yaml` | yes | Monthly archive and chunk drop; starts in `--dry-run` |
 | `archive-cleanup-cronjob.yaml` | yes | Hourly cleanup of restored data |
