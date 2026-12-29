@@ -1,5 +1,5 @@
-# SMtrack v2 backend: REST + SSE on :3000 (global prefix /log), MQTT and RabbitMQ
-# consumers, and the Partner API (gRPC) on :50051.
+# SMtrack v2 backend: REST + SSE on :3000 (global prefix /log), and MQTT and RabbitMQ
+# consumers.
 #
 # Needs, before it can start:
 #   - Secret smtrack-v2-backend-secrets   (template: secrets.example.yaml)
@@ -54,9 +54,6 @@ spec:
           ports:
             - name: http
               containerPort: 3000
-              protocol: TCP
-            - name: grpc
-              containerPort: 50051
               protocol: TCP
           envFrom:
             - configMapRef:
@@ -131,8 +128,3 @@ spec:
       port: 3000
       targetPort: http
       protocol: TCP
-    - name: grpc
-      port: 50051
-      targetPort: grpc
-      protocol: TCP
-      appProtocol: grpc
