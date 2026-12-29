@@ -9,7 +9,7 @@ are external: nothing here installs them.
 | `kustomization.yaml` | — | The list Argo CD applies, and the image tags |
 | `configmap.yaml` | yes | `smtrack-v2-backend-config`: non-secret settings |
 | `migrate-job.yaml` | yes | `prisma migrate deploy`, a Sync hook that runs before the Deployment |
-| `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-v2-backend` (http 3000, grpc 50051) |
+| `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-v2-backend` (http 3000) |
 | `fcm-service.yaml` | yes | Push sender (1 replica); see "Push notifications" |
 | `archive-export-cronjob.yaml` | yes | Monthly archive and chunk drop; starts in `--dry-run` |
 | `archive-cleanup-cronjob.yaml` | yes | Hourly cleanup of restored data |
@@ -64,7 +64,6 @@ kubectl -n smtrack logs job/smtrack-v2-backend-migrate
 curl -fsS https://api.siamatic.work/log/health
 curl -sS https://api.siamatic.work/log/health/archive    # 503 = archive overdue
 kubectl -n smtrack get certificate smtrack-v2-backend-tls
-kubectl -n smtrack port-forward svc/smtrack-v2-backend 50051   # Partner API (gRPC)
 ```
 
 A Secret change needs `kubectl -n smtrack rollout restart deploy/smtrack-v2-backend`.
@@ -112,4 +111,3 @@ dead letter queue pushes old alerts.
 - One replica only, until SSE fan-out moves out of the process.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` is empty: no traces or metrics, so the archive alerts do
   not fire. Watch for failed Jobs until a collector is set.
-- The Partner API is plaintext and reachable only inside the cluster.

@@ -15,8 +15,6 @@ data:
   NODE_ENV: "production"
   LOG_LEVEL: "info"
   PORT: "3000"
-  # Partner API (third-party). Plaintext, so it stays inside the cluster.
-  GRPC_URL: "0.0.0.0:50051"
   # Comma-separated origins. TODO: set to the frontend origin; empty allows every origin.
   # (src/main.ts currently allows "*" regardless of this value.)
   CORS_ORIGIN: "*"

@@ -3,7 +3,7 @@
 # The ClusterIssuer thanes-auth-issuer is cluster-wide and owned by that Application
 # (thanes-auth/cluster-issuer.yaml); do not declare it again here.
 # cert-manager creates the Certificate and the smtrack-v2-backend-tls Secret.
-# Swagger (/docs) is off in production and gRPC is not exposed.
+# Swagger (/docs) is off in production.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
