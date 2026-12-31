@@ -22,4 +22,4 @@ resources:
 images:
 - name: smtrack-legacy-backend
   newName: docker.io/siamatic/tms-backend
-  newTag: api-283c02e
+  newTag: sha-6d58e0c
