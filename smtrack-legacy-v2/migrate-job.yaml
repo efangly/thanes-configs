@@ -1,11 +1,11 @@
-# prisma migrate deploy. NOT synced by Argo CD: apply it by hand.
+# goose migrations (`migrate` of the Go image). NOT synced by Argo CD: apply it by hand.
 #
 # WARNING: it applies every pending migration. 20260727000100_templogs_retention_policy
 # makes TimescaleDB drop TempLogs older than 6 months within minutes. Follow
 # "Database migration" in README.md before the first run.
+# A database that Prisma migrated is adopted: what it applied is not run again.
 #
-# `prisma` is a devDependency, so this uses the image built from the Dockerfile's `build`
-# target. Set the tag to the one in kustomization.yaml, then:
+# Set the tag to the one in kustomization.yaml, then:
 #   kubectl -n smtrack delete job smtrack-legacy-v2-backend-migrate --ignore-not-found
 #   kubectl apply -f migrate-job.yaml
 apiVersion: batch/v1
@@ -29,13 +29,15 @@ spec:
       restartPolicy: Never
       automountServiceAccountToken: false
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: docker.io/siamatic/tms-backend-migrate:sha-0000000
+          image: docker.io/siamatic/tms-backend:api-283c02e
           imagePullPolicy: Always
-          command: ["npx", "prisma", "migrate", "deploy"]
+          command: ["migrate"]
           env:
             - name: DATABASE_URL
               valueFrom:

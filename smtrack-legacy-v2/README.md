@@ -1,7 +1,7 @@
 # smtrack-legacy-v2 — Kubernetes manifests for the SMtrack legacy backend
 
 Temperature log ingestion, device management, graphs and archive for the old devices
-(NestJS). Argo CD syncs this directory through `kustomization.yaml`. TimescaleDB, Redis,
+(Go). Argo CD syncs this directory through `kustomization.yaml`. TimescaleDB, Redis,
 RabbitMQ and S3/MinIO are external: nothing here installs them.
 
 | File | Synced by Argo CD | What |
@@ -10,7 +10,7 @@ RabbitMQ and S3/MinIO are external: nothing here installs them.
 | `configmap.yaml` | yes | `smtrack-legacy-v2-backend-config`: non-secret settings |
 | `deploy.yaml` | yes | Deployment (1 replica) and Service `smtrack-legacy-v2-backend` (http 8080) |
 | `ingress.yaml` | yes | `https://api.siamatic.work/legacy`; TLS Secret `smtrack-legacy-v2-backend-tls` |
-| `migrate-job.yaml` | **no** | `prisma migrate deploy`, applied by hand |
+| `migrate-job.yaml` | **no** | `migrate` (goose), applied by hand |
 | `sync.yaml` | **no** | Temporary one-way sync from the old database; applied by hand, removed at cut-over. While it runs, leave `RABBITMQ_URL` out of the Secret and keep devices and users of the old system off `/legacy` here: the sync removes rows of the current day that the old database does not have |
 | `archive.yaml` | **no** | Monthly export of TempLogs to object storage (`--previous-month`, 1st 03:00) and a daily `--check` that fails when a finished month still in the table has no archive. Kept after cut-over. Needs the Secret `smtrack-legacy-v2-archive-secrets` (`DATABASE_URL`, `ARCHIVE_S3_ACCESS_KEY`, `ARCHIVE_S3_SECRET_KEY`); applied by hand |
 | `secrets.example.yaml` | **no** | Template of the Secret |
@@ -30,7 +30,7 @@ RabbitMQ and S3/MinIO are external: nothing here installs them.
    |---|---|---|
    | variable | `GITOPS_REPOSITORY` | `efangly/thanes-configs` |
    | secret | `GITOPS_TOKEN` | fine-grained PAT for that repository, Contents: read and write |
-   | secret | `DOCKER_USERNAME`, `DOCKER_PASSWORD` | allowed to push `siamatic/tms-backend` and `-migrate` |
+   | secret | `DOCKER_USERNAME`, `DOCKER_PASSWORD` | allowed to push `siamatic/tms-backend` |
    | secret | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | notifications (optional) |
    | variable | `DOCKERHUB_NAMESPACE` | optional, default `siamatic`; if changed, update `migrate-job.yaml` too |
 
@@ -56,7 +56,7 @@ kubectl -n smtrack rollout status deploy/smtrack-legacy-v2-backend
 
 ## Database migration
 
-**`prisma migrate deploy` can delete data.** It applies every pending migration, and
+**`migrate` can delete data.** It applies every pending migration, and
 `20260727000100_templogs_retention_policy` makes TimescaleDB drop `TempLogs` chunks older
 than 6 months within minutes. Anything not exported by then is gone.
 
@@ -65,8 +65,10 @@ On a database that holds data, hold that migration back until the old months are
 1. Back up the database.
 2. In the legacy backend repository, with `DATABASE_URL` pointing at this database, mark the
    retention migration as applied so that it is skipped:
-   ```bash
-   npx prisma migrate resolve --applied 20260727000100_templogs_retention_policy
+   ```sql
+   -- the table Prisma kept; `migrate` adopts it on its first run
+   CREATE TABLE IF NOT EXISTS _prisma_migrations (migration_name text, finished_at timestamptz, rolled_back_at timestamptz);
+   INSERT INTO _prisma_migrations VALUES ('20260727000100_templogs_retention_policy', now(), NULL);
    ```
 3. Set the tag in `migrate-job.yaml`, then:
    ```bash
